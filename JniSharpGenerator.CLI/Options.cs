@@ -45,7 +45,7 @@ namespace JniSharpGenerator.CLI
                         unknownOptions.Add(args[i]);
                 }
                 else
-                    javapOptionsBuilder.Append(args[i]  +" ");
+                    javapOptionsBuilder.Append($"\"{args[i]}\""  + " ");
             }
 
             return new(generateAccessors, saveToFile, destination, javapOptionsBuilder.ToString(), unknownOptions.AsReadOnly());

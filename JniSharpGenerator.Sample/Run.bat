@@ -10,7 +10,7 @@ jar cvf JavaSample.jar JniSharpGenerator
 rd /s /q JniSharpGenerator
 
 :: 4. Generate C# JNI wrappers using the built generator
-..\JniSharpGenerator.CLI\bin\x64\Release\JniSharpGenerator.exe -a -s -d . -cp JavaSample.jar JniSharpGenerator.Sample.JavaSample
+..\JniSharpGenerator.CLI\bin\x64\Release\JniSharpGenerator.CLI.exe -a -s -d . -cp JavaSample.jar JniSharpGenerator.Sample.JavaSample
 
 :: 5. Publish the Sample project as a native binary (NativeAOT)
 dotnet publish -c Release -r win-x64
