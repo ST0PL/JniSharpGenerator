@@ -53,7 +53,7 @@ namespace JniSharpGenerator
                 _ => "L"
             };
 
-        private static string? ConvertToDescriptor(string type)
+        private static string? ConvertToDescriptor(string type, string[]? generics = null)
         {
             if (string.IsNullOrWhiteSpace(type) || !type.IsMatch(Expressions.TypeSignature))
                 return null;
@@ -73,6 +73,7 @@ namespace JniSharpGenerator
                 "float" => "F",
                 "double" => "D",
                 "void" => "V",
+                _ when generics?.Contains(type) ?? false => "Ljava/lang/Object;",
                 _ => $"L{typeName.Replace('.', '/')};"
             };
 
@@ -89,6 +90,7 @@ namespace JniSharpGenerator
             StringBuilder klassBuilder = new();
             List<MethodData> methodDatas = GroupMethodOverloads(klass.Methods!);
             string cleanedName = klass.Name.Replace("$", "_");
+            string[] generics = klass.Generics.Split(", ");
 
             // Header
             klassBuilder.AppendLine(
@@ -148,9 +150,9 @@ namespace JniSharpGenerator
 
             klassBuilder.AppendLine($"            Class = env->FindClass(\"{classPath}\");");
             klassBuilder.AppendLine();
-            klassBuilder.AppendLine(string.Join("\n", klass.Fields.Select(f => "            " + GetFieldInitialization(f!))));
+            klassBuilder.AppendLine(string.Join("\n", klass.Fields.Select(f => "            " + GetFieldInitialization(generics, f!))));
             klassBuilder.AppendLine();
-            klassBuilder.AppendLine(string.Join("\n", methodDatas.Select(md => "            " + GetMethodInitialization($"{md.Alias.Replace("$", "_")}_MethodId", md.Method))));
+            klassBuilder.AppendLine(string.Join("\n", methodDatas.Select(md => "            " + GetMethodInitialization($"{md.Alias.Replace("$", "_")}_MethodId", generics, md.Method))));
             klassBuilder.AppendLine();
             klassBuilder.AppendLine($"            initialized = true;");
             klassBuilder.AppendLine("        }");
@@ -223,13 +225,13 @@ namespace JniSharpGenerator
 
         private static string GetMethodDefinition(string name)
             => $"private static JMethodID* {name.Replace("$", "_")}_MethodId;";
-        private static string GetMethodInitialization(string fieldName, JavaMethod method)
-            => $"{fieldName} = env->Get{(method.IsStatic ? "Static" : string.Empty)}MethodID(Class, \"{(method.IsConstructor ? "<init>" : method.Name.Replace("$", "_"))}\", \"({string.Join(string.Empty, method.Arguments.Select(ConvertToDescriptor))}){ConvertToDescriptor(method.ReturnType)}\");";
+        private static string GetMethodInitialization(string fieldName, string[] generics, JavaMethod method)
+            => $"{fieldName} = env->Get{(method.IsStatic ? "Static" : string.Empty)}MethodID(Class, \"{(method.IsConstructor ? "<init>" : method.Name.Replace("$", "_"))}\", \"({string.Join(string.Empty, method.Arguments.Select(a => ConvertToDescriptor(a, generics)))}){ConvertToDescriptor(method.ReturnType, generics)}\");";
 
         private static string GetFieldDefinition(string name)
             => $"private static JFieldID* {name}_FieldId;";
-        private static string GetFieldInitialization(JavaField field)
-            => $"{field.Name.Replace("$", "_")}_FieldId = env->Get{(field.IsStatic ? "Static" : string.Empty)}FieldID(Class, \"{field.Name}\", \"{ConvertToDescriptor(field.Type)}\");";
+        private static string GetFieldInitialization(string[] generics, JavaField field)
+            => $"{field.Name.Replace("$", "_")}_FieldId = env->Get{(field.IsStatic ? "Static" : string.Empty)}FieldID(Class, \"{field.Name}\", \"{ConvertToDescriptor(field.Type, generics)}\");";
 
         /// <summary>
         /// Generates field accessors, excluding fields where the accessor already exists in the class.

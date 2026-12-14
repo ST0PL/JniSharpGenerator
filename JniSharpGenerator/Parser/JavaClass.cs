@@ -43,7 +43,7 @@ namespace JniSharpGenerator.Parser
             bool isSealed = modifiers.Contains("sealed");
 
             string[] annotations = classDefinition["annotations"].Value.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-            string generics = classDefinition["generics"].Value;
+            string generics = classDefinition["classGenerics"].Value;
             string[] implements = classDefinition["implements"].Value.Split(", ", StringSplitOptions.RemoveEmptyEntries);
             string[] extends = classDefinition["extends"].Value.Split(", ", StringSplitOptions.RemoveEmptyEntries);
             string[] nameParts = classDefinition["name"].Value.Split(".");
