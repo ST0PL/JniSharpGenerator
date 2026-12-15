@@ -226,7 +226,7 @@ namespace JniSharpGenerator
         private static string GetMethodDefinition(string name)
             => $"private static JMethodID* {name.Replace("$", "_")}_MethodId;";
         private static string GetMethodInitialization(string fieldName, string[] generics, JavaMethod method)
-            => $"{fieldName} = env->Get{(method.IsStatic ? "Static" : string.Empty)}MethodID(Class, \"{(method.IsConstructor ? "<init>" : method.Name.Replace("$", "_"))}\", \"({string.Join(string.Empty, method.Arguments.Select(a => ConvertToDescriptor(a, generics)))}){ConvertToDescriptor(method.ReturnType, generics)}\");";
+            => $"{fieldName} = env->Get{(method.IsStatic ? "Static" : string.Empty)}MethodID(Class, \"{(method.IsConstructor ? "<init>" : method.Name)}\", \"({string.Join(string.Empty, method.Arguments.Select(a => ConvertToDescriptor(a, generics)))}){ConvertToDescriptor(method.ReturnType, generics)}\");";
 
         private static string GetFieldDefinition(string name)
             => $"private static JFieldID* {name}_FieldId;";
