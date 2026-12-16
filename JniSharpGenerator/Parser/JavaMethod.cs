@@ -41,8 +41,7 @@ namespace JniSharpGenerator.Parser
             returnType = isConstructor ? "void" : returnType;
 
             string name = groups["name"].Value.Split(".")[^1];
-            string argumentsString = groups["args"].Value;
-            string[] arguments = argumentsString.Split(", ", StringSplitOptions.RemoveEmptyEntries);
+            string[] arguments = [..groups["args"].Captures.Select(c => c.Value)];
             string throwsString = groups["throws"].Value;
             string[] throws = throwsString.Split(", ", StringSplitOptions.RemoveEmptyEntries);
 

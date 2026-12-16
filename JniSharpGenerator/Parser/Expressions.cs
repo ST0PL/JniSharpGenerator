@@ -9,6 +9,6 @@
         public const string FieldSignature =
             @"^\s*(?<modifiers>(?:(?:public|private|protected|static|final|volatile)\s+)*)\s?(?<type>[\w.$]+(?:\s*<\s*(?:[^<>]|(?<open><)|(?<close-open>>))*\s*(?(open)(?!))\s*>\s*)?(?:\s*\[\s*\])*)\s+(?<name>[\w.$]+);";
         public const string MethodSignature =
-            @"^\s*(?<modifiers>(?:(?:public|private|protected|static|abstract|final|native|synchronized|strictfp)\s+)*)(?:(?<returnType>[\w.$]+(?:\s*<\s*(?:[^<>]|(?<open><)|(?<close-open>>))*\s*(?(open)(?!))\s*>\s*)?(?:\s*\[\s*\])*)\s+(?=[a-zA-Z0-9_$]+\s*\())?(?<name>[a-zA-Z0-9_$]+(?:\.[a-zA-Z0-9_$]+)*)\s*\((?<args>[^)]*)\)(?:\sthrows\s(?<throws>[^;]+))?;";
+            @"^\s*(?<modifiers>(?:(?:public|private|protected|static|abstract|final|native|synchronized|strictfp)\s+)*)(?:(?<returnType>[\w.$]+(?:\s*<\s*(?:[^<>]|(?<open><)|(?<close-open>>))*\s*(?(open)(?!))\s*>\s*)?(?:\s*\[\s*\])*)\s+(?=[a-zA-Z0-9_$]+\s*\())?(?<name>[a-zA-Z0-9_$]+(?:\.[a-zA-Z0-9_$]+)*)\s*\(\s*(?:(?<args>(?:[^,<>\s)]|\s+(?![,)])|<\s*(?:[^<>]|(?<argOpen><)|(?<argClose-argOpen>>))*\s*(?(argOpen)(?!))\s*>)+?)(?:\s*,\s*|(?=\s*\))))*\s*\)(?:\sthrows\s(?<throws>[^;]+))?;";
     }
 }
