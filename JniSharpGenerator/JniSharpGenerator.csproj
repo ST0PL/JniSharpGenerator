@@ -11,4 +11,8 @@
 	<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\JClassParser\JClassParser\JClassParser.csproj" />
+  </ItemGroup>
+
 </Project>

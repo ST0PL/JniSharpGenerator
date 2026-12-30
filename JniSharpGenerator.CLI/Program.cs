@@ -1,8 +1,7 @@
-﻿using System.Diagnostics;
-using System.Text;
-using System.Text.RegularExpressions;
-using JniSharpGenerator.Exceptions;
-using JniSharpGenerator.Parser;
+﻿using JClassParser.JSpec.ClassFile;
+using JClassParser.JSpec.ClassFile.Readers;
+using JniSharpGenerator.CLI.Exceptions;
+using System.IO.Compression;
 
 namespace JniSharpGenerator.CLI
 {
@@ -10,7 +9,18 @@ namespace JniSharpGenerator.CLI
     {
         static void Main(string[] args)
         {
-            Options options = Options.Parse(args);
+            if(args.Length < 1)
+            {
+                WriteUsage();
+                return;
+            }
+
+            Options options;
+            try
+            {
+                options = Options.Parse(args);
+            }
+            catch (CommandLineException e) { Console.Write("Error: " + e.Message); return; }
 
             if(options.UnknownOptions.Count > 0)
             {
@@ -19,35 +29,74 @@ namespace JniSharpGenerator.CLI
                 return;
             }
 
-            List<JavaClass> klasses;
+            List<ClassFile> klasses;
 
             try
             {
-                klasses = [..GetClasses(options.JavapOptions).OfType<JavaClass>().DistinctBy(k => $"{k.Package}.{k.Name}")] ;
-            }
-            catch(JavaPrinterException e) { Console.Write(e.Message); return; }
+                klasses = [.. GetClasses(options)];
+            } catch(ClassNotFoundException e) { Console.Write("Error: " + e.Message); return; }
 
-            if(options.SaveToFile)
+            if (options.SaveToFile)
                 klasses.ForEach(k => SaveClass(k, options));
             else
                 klasses.ForEach(k => PrintClass(k, options));
         }
 
-        static List<JavaClass?> GetClasses(string javapArgs)
+        static List<ClassFile> GetClasses(Options options)
         {
-            var (stdOutput, stdError) = RunJavap(javapArgs);
+            List<ClassFile> result = [];
 
-            if (!string.IsNullOrWhiteSpace(stdError))
-                throw new JavaPrinterException(stdError);
-            
-            return Regex.Matches(stdOutput, Expressions.ClassSignature, RegexOptions.Multiline).Select(m => JavaClass.Parse(m.Value)).ToList();
+            if (string.IsNullOrWhiteSpace(options.JarPath))
+            {
+                foreach (var klass in options.Classes)
+                    result.Add(ClassReader.Read(File.ReadAllBytes(klass)));
+                
+                return result;
+            }
+
+            using var fs = new FileStream(options.JarPath, FileMode.Open);
+            using var zip = new ZipArchive(fs);
+
+            if (options.Classes.Count < 1)
+            {
+                foreach (var entry in zip.Entries.Where(e => e.Name.EndsWith(".class")))
+                {
+                    using var ms = new MemoryStream();
+                    using var zs = entry.Open();
+
+                    zs.CopyTo(ms);
+
+                    result.Add(ClassReader.Read(ms.ToArray()));
+                }
+
+                return result;
+            }
+
+            foreach (var klass in options.Classes)
+            {
+                string entryName = klass;
+
+                if (!klass.EndsWith(".class"))
+                    entryName = entryName.Replace(".", "/") + ".class";
+                var entry = zip.GetEntry(entryName) ?? throw new ClassNotFoundException($"{entryName} not found in {options.JarPath}.");
+
+                using var ms = new MemoryStream();
+                using var zs = entry!.Open();
+                zs.CopyTo(ms);
+
+
+                result.Add(ClassReader.Read(ms.ToArray()));
+            }
+
+            return result;
         }
 
-        static void SaveClass(JavaClass klass, Options options)
+        static void SaveClass(ClassFile klass, Options options)
         {
-            string package = klass.Package.Replace(".", @"\");
+            var splitted = klass.ThisClass.Split("/");
+            string package = string.Join(@"\", splitted.SkipLast(1));
             string directory = string.IsNullOrWhiteSpace(options.Destination) ? (string.IsNullOrWhiteSpace(package) ? Directory.GetCurrentDirectory() : package) : options.Destination;
-            string fileName = $"{klass.Name}.cs";
+            string fileName = $"{splitted[^1]}.cs";
 
             try
             {
@@ -60,7 +109,7 @@ namespace JniSharpGenerator.CLI
             catch(Exception ex) { Console.WriteLine("Error: " + ex.Message); }
         }
 
-        static void PrintClass(JavaClass klass, Options options)
+        static void PrintClass(ClassFile klass, Options options)
             => Console.WriteLine(Syntax.GetSharpClassDefinition(klass, options.GenerateAccessors));
 
         static void WriteUsage()
@@ -74,35 +123,6 @@ namespace JniSharpGenerator.CLI
                 "\n  --class-path <path>              Specify where to find user class files" +
                 "\n  -classpath <path>                Specify where to find user class files" +
                 "\n  -cp <path>                       Specify where to find user class files");
-        }
-
-        static (string stdOutput, string stdError) RunJavap(string javapArgs)
-        {
-            using Process process = new();
-
-            process.EnableRaisingEvents = true;
-
-            process.StartInfo = new()
-            {
-                FileName = "javap",
-                Arguments = javapArgs,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-
-            StringBuilder standardOutput = new();
-            StringBuilder standardError = new();
-
-            process.OutputDataReceived += (_, e) => standardOutput.AppendLine(e.Data ?? string.Empty);
-            process.ErrorDataReceived += (_, e) => standardError.AppendLine(e.Data ?? string.Empty);
-
-            process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-            process.WaitForExit();
-
-            return (standardOutput.ToString(), standardError.ToString());
         }
     }
 }

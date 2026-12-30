@@ -1,3 +1,6 @@
 [submodule "JavaNETInterface"]
 	path = JavaNETInterface
 	url = https://github.com/ST0PL/JavaNETInterface
+[submodule "JClassParser"]
+	path = JClassParser
+	url = https://github.com/ST0PL/JClassParser
