@@ -4,12 +4,14 @@ using JavaNETInterface.Wrappers;
 
 namespace JniSharpGenerator.Sample;
 
+// public JniSharpGenerator.Sample.JavaSample
 public unsafe class JavaSample : JniObject
 {
     public static JClass* Class { get; private set; }
     private static readonly Lock lockObject = new();
     private static bool initialized;
 
+    // public static int value;
     private static JFieldID* value_FieldId;
 
     private static JMethodID* JavaSample_MethodId;
@@ -39,28 +41,19 @@ public unsafe class JavaSample : JniObject
             initialized = true;
         }
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>int</returns>
     public static int GetValue(JniEnv* env)
     {
         var result = env->GetStaticIntField(Class, value_FieldId);
         return result;
     }
 
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">int</param>
-    
     public static void SetValue(JniEnv* env, int value)
     {
         env->SetStaticIntField(Class, value_FieldId, value);
     }
 
     /// <summary>
-    /// To be documented
+    /// public JavaSample();
     /// </summary>
     public static JavaSample JavaSample_Constructor(JniEnv* env)
     {
@@ -69,10 +62,8 @@ public unsafe class JavaSample : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public static void main(java.lang.String[] arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String[]</param>
-    /// <returns>void</returns>
     public static void Main(JniEnv* env, JObjectArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -81,9 +72,8 @@ public unsafe class JavaSample : JniObject
         env->CallStaticVoidMethodA(Class, main_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static int add(int arg0, int arg1);
     /// </summary>
-    /// <returns>int</returns>
     public static int Add(JniEnv* env, int arg0, int arg1)
     {
         JValue* args = stackalloc JValue[2];
@@ -94,9 +84,8 @@ public unsafe class JavaSample : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static native void nativeSharpMethod();
     /// </summary>
-    /// <returns>void</returns>
     public static void NativeSharpMethod(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, nativeSharpMethod_MethodId);

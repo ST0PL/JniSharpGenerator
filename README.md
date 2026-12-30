@@ -13,6 +13,11 @@ Where possible options include:
   -cp <path>                       Specify where to find user class files
 ```
 
+### All .class files in java archive
+```
+JniSharpGenerator -a --class-path yourPackage.jar
+```
+
 ### Class in java archive
 ```
 JniSharpGenerator -a --class-path yourPackage.jar path.to.your.klass
@@ -29,7 +34,10 @@ JniSharpGenerator -a -cp yourPackage.jar path.to.your.klass
 ```
 JniSharpGenerator -a path\to\klass.class
 ```
-
+### Several .class files
+```
+JniSharpGenerator -a path\to\klass1.class path\to\klass2.class
+```
 #### Prevent creation of package directory
 ```
 JniSharpGenerator -a -s -d . path\to\klass.class
@@ -71,12 +79,14 @@ using JavaNETInterface.Wrappers;
 
 namespace JniSharpGenerator.Sample;
 
+// public JniSharpGenerator.Sample.JavaSample
 public unsafe class JavaSample : JniObject
 {
     public static JClass* Class { get; private set; }
     private static readonly Lock lockObject = new();
     private static bool initialized;
 
+    // public static int value;
     private static JFieldID* value_FieldId;
 
     private static JMethodID* JavaSample_MethodId;
@@ -106,28 +116,19 @@ public unsafe class JavaSample : JniObject
             initialized = true;
         }
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>int</returns>
     public static int GetValue(JniEnv* env)
     {
         var result = env->GetStaticIntField(Class, value_FieldId);
         return result;
     }
 
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">int</param>
-    
     public static void SetValue(JniEnv* env, int value)
     {
         env->SetStaticIntField(Class, value_FieldId, value);
     }
 
     /// <summary>
-    /// To be documented
+    /// public JavaSample();
     /// </summary>
     public static JavaSample JavaSample_Constructor(JniEnv* env)
     {
@@ -136,10 +137,8 @@ public unsafe class JavaSample : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public static void main(java.lang.String[] arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String[]</param>
-    /// <returns>void</returns>
     public static void Main(JniEnv* env, JObjectArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -148,9 +147,8 @@ public unsafe class JavaSample : JniObject
         env->CallStaticVoidMethodA(Class, main_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static int add(int arg0, int arg1);
     /// </summary>
-    /// <returns>int</returns>
     public static int Add(JniEnv* env, int arg0, int arg1)
     {
         JValue* args = stackalloc JValue[2];
@@ -161,9 +159,8 @@ public unsafe class JavaSample : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static native void nativeSharpMethod();
     /// </summary>
-    /// <returns>void</returns>
     public static void NativeSharpMethod(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, nativeSharpMethod_MethodId);
@@ -288,19 +285,17 @@ del JavaSample.jar
 
 
 # Dependencies
-- **[JDK-25](https://www.oracle.com/java/technologies/javase/jdk25-archive-downloads.html)**
 - **[Visual Studio 2022 or later](https://visualstudio.microsoft.com/vs/) including the Desktop development with C++ workload with all default components**
 - **[.NET 10 SDK or later](https://dotnet.microsoft.com/en-us/download)**
 
 # Installation & Setup
 1. Make sure you have all [dependencies](https://github.com/ST0PL/JniSharpGenerator#dependencies) installed
-2. Add `path\to\jdk-25\bin\` to your system **PATH** environment variable
-3. Clone the repository with submodules:
+2. Clone the repository with submodules:
    ```bash
    git clone --recurse-submodules https://github.com/ST0PL/JniSharpGenerator
    ```
-4. Open `JniSharpGenerator.sln` in Visual Studio
-5. Build the `JniSharpGenerator.CLI` project or run the `JniSharpGenerator.Sample` target
+3. Open `JniSharpGenerator.sln` in Visual Studio
+4. Build the `JniSharpGenerator.CLI` project or run the `JniSharpGenerator.Sample` target
 
 # Limitations
 > [!WARNING]

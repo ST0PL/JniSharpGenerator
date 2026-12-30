@@ -1,37 +1,46 @@
-﻿using JniSharpGenerator.Parser;
+﻿using JClassParser.JSpec.ClassFile;
+using JClassParser.JSpec.ClassFile.Formatters;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace JniSharpGenerator
 {
     public static class Syntax
     {
-        private static readonly string[] _primitives = ["byte", "short", "int", "long", "float", "double", "char", "boolean"];
-
-        private static bool IsPrimitive(string type)
-            => _primitives.Contains(type);
-
-        private static string ConvertType(string type)
+        private static readonly Dictionary<string, string> _primitivesMap = new()
         {
-            var groups = Regex.Match(type, Expressions.TypeSignature).Groups;
-            string arrayType = groups["name"].Value;
-            bool isArray = (groups["vararg"].Success || groups["dimensions"].Success);
+            { "B", "byte" },
+            { "C", "char" },
+            { "D", "double" },
+            { "F", "float" },
+            { "I", "int" },
+            { "J", "long" },
+            { "S", "short" },
+            { "Z", "bool" },
+        };
 
-            return type switch
+        private static bool IsPrimitive(string descriptor)
+            => _primitivesMap.ContainsKey(descriptor);
+
+        private static string ConvertType(string descriptor)
+        {
+            bool isArray = descriptor.Contains('[');
+
+            if (isArray)
             {
-                "" => "void", // for constructors
-                "void" => "void",
-                "byte" => "sbyte",
-                "short" => "short",
-                "int" => "int",
-                "long" => "long",
-                "float" => "float",
-                "double" => "double",
-                "char" => "char",
-                "boolean" => "bool",
-                "java.lang.String" => "string",
-                _ when isArray && IsPrimitive(arrayType) => $"J{FirstCharToUpper(arrayType)}Array*",
-                _ when isArray => "JObjectArray*",
+                string arrayType = descriptor.Replace("[", string.Empty);
+                if (_primitivesMap.TryGetValue(arrayType, out var arrayPrimitive))
+                    return $"J{FirstCharToUpper(arrayPrimitive)}Array*";
+
+                return "JObjectArray*";
+            }
+
+            if (_primitivesMap.TryGetValue(descriptor, out var primitive))
+                return primitive;
+
+            return descriptor switch
+            {
+                "V" => "void",
+                "Ljava/lang/String;" => "string",
                 _ => "JObject*"
             };
         }
@@ -53,44 +62,16 @@ namespace JniSharpGenerator
                 _ => "L"
             };
 
-        private static string? ConvertToDescriptor(string type, string[]? generics = null)
-        {
-            if (string.IsNullOrWhiteSpace(type) || !type.IsMatch(Expressions.TypeSignature))
-                return null;
-
-            GroupCollection? groups = Regex.Match(type, Expressions.TypeSignature).Groups;
-
-            string typeName = groups["name"].Value;
-
-            string descriptor = typeName switch
-            {
-                "byte" => "B",
-                "boolean" => "Z",
-                "char" => "C",
-                "short" => "S",
-                "int" => "I",
-                "long" => "J",
-                "float" => "F",
-                "double" => "D",
-                "void" => "V",
-                _ when generics?.Contains(type) ?? false => "Ljava/lang/Object;",
-                _ => $"L{typeName.Replace('.', '/')};"
-            };
-
-            int dimensionsCount = groups["vararg"].Success ? 1 : groups["dimensions"].Value.Count('[');
-
-            if (dimensionsCount > 0)
-                descriptor = $"{new string('[', dimensionsCount)}{descriptor}";
-
-            return descriptor;
-        }
-
-        public static string GetSharpClassDefinition(JavaClass klass, bool generateAccessors = false)
+        public static string GetSharpClassDefinition(ClassFile klass, bool generateAccessors = false)
         {
             StringBuilder klassBuilder = new();
-            List<MethodData> methodDatas = GroupMethodOverloads(klass.Methods!);
-            string cleanedName = klass.Name.Replace("$", "_");
-            string[] generics = klass.Generics.Split(", ");
+
+            var splittedThisClass = klass.ThisClass.Split("/");
+
+            string cleanedName = splittedThisClass[^1].Replace("$", "_");
+            string package = string.Join(".", splittedThisClass.SkipLast(1));
+
+            List<MethodData> methodDatas = GroupMethodOverloads(cleanedName, klass.Methods!);
 
             // Header
             klassBuilder.AppendLine(
@@ -100,11 +81,12 @@ namespace JniSharpGenerator
                 using JavaNETInterface.Wrappers;
                 """);
             klassBuilder.AppendLine();
-            if (!string.IsNullOrWhiteSpace(klass.Package))
+            if (!string.IsNullOrWhiteSpace(package))
             {
-                klassBuilder.AppendLine($"namespace {klass.Package};");
+                klassBuilder.AppendLine($"namespace {package};");
                 klassBuilder.AppendLine();
             }
+            klassBuilder.AppendLine($"// {ClassFormatter.FormatHeader(klass)}");
             klassBuilder.AppendLine($"public unsafe class {cleanedName} : JniObject");
             klassBuilder.AppendLine("{");
 
@@ -119,7 +101,7 @@ namespace JniSharpGenerator
             klassBuilder.AppendLine();
 
             // Field definitions
-            klassBuilder.AppendLine(string.Join("\n", klass.Fields.Select(f => "    " + GetFieldDefinition(f!.Name.Replace("$", "_")))));
+            klassBuilder.AppendLine(string.Join("\n\n", klass.Fields.Select(f => GetFieldDefinition(f!.Name.Replace("$", "_"), FieldFormatter.Format(f)))));
 
             klassBuilder.AppendLine();
 
@@ -146,13 +128,11 @@ namespace JniSharpGenerator
 
                 """);
 
-            string classPath = string.IsNullOrWhiteSpace(klass.Package) ? klass.Name : $"{klass.Package.Replace(".", "/")}/{klass.Name}";
-
-            klassBuilder.AppendLine($"            Class = env->FindClass(\"{classPath}\");");
+            klassBuilder.AppendLine($"            Class = env->FindClass(\"{klass.ThisClass}\");");
             klassBuilder.AppendLine();
-            klassBuilder.AppendLine(string.Join("\n", klass.Fields.Select(f => "            " + GetFieldInitialization(generics, f!))));
+            klassBuilder.AppendLine(string.Join("\n", klass.Fields.Select(f => "            " + GetFieldInitialization(f!))));
             klassBuilder.AppendLine();
-            klassBuilder.AppendLine(string.Join("\n", methodDatas.Select(md => "            " + GetMethodInitialization($"{md.Alias.Replace("$", "_")}_MethodId", generics, md.Method))));
+            klassBuilder.AppendLine(string.Join("\n", methodDatas.Select(md => "            " + GetMethodInitialization($"{md.Alias.Replace("$", "_")}_MethodId", md.Method))));
             klassBuilder.AppendLine();
             klassBuilder.AppendLine($"            initialized = true;");
             klassBuilder.AppendLine("        }");
@@ -163,59 +143,61 @@ namespace JniSharpGenerator
                 AppendAccessors(klass, klassBuilder);
 
             // Methods
-            var constructors = methodDatas.Where(md => md.Method.IsConstructor);
+            var constructors = methodDatas.Where(md => md.Method.Name == "<init>");
             klassBuilder.AppendLine(string.Join("\n", constructors.Select(md => GetSharpConstructorDefinition(klass, md))));
-            klassBuilder.AppendLine(string.Join("\n", methodDatas.Except(constructors).Select(GetSharpMethodDefinition)));
+            klassBuilder.AppendLine(string.Join("\n", methodDatas.Except(constructors).Select(d=> GetSharpMethodDefinition(klass, d))));
 
             klassBuilder.Append('}');
 
             return klassBuilder.ToString();
         }
 
-        private static string GetSharpMethodDefinition(MethodData methodData)
-            => GetSharpMethodDefinition(methodData.Method, methodData.Alias);
+        private static string GetSharpMethodDefinition(ClassFile klass, MethodData methodData)
+            => GetSharpMethodDefinition(klass, methodData.Method, methodData.Alias);
 
-        private static string GetSharpMethodDefinition(JavaMethod jMethod, string? alias = null)
+        private static string GetSharpMethodDefinition(ClassFile klass, MethodInfo jMethod, string? alias = null)
         {
             StringBuilder sb = new();
-            string type = ConvertType(jMethod.ReturnType);
+            string returnType = ExtractReturnType(jMethod);
+            string convertedReturnType = ConvertType(returnType);
             string cleanedName = cleanedName = jMethod.Name.Replace("$", "_");
             string cleanedAlias = alias?.Replace("$", "_") ?? cleanedName;
-            string name = FirstCharToUpper(cleanedName) + (jMethod.IsConstructor ? "_Constructor" : string.Empty);
 
-            string env = jMethod.IsStatic ? "env" : "_env";
-            string[] argTypes = [.. jMethod.Arguments.Select(ConvertType)];
+            bool isStatic = jMethod.AccessFlags.HasFlag(MethodAccessFlags.ACC_STATIC);
 
-            (string jvalueDefinition, List<string> refsToDelete) = GetJValueArgsDefinition("args", env, argTypes);
+            string env = isStatic ? "env" : "_env";
+            string[] convertedArgTypes = [.. ExtractArgTypes(jMethod).Select(ConvertType)];
+            int argsCount = convertedArgTypes.Length;
+
+            (string jvalueDefinition, List<string> refsToDelete) = GetJValueArgsDefinition("args", env, convertedArgTypes);
 
             sb.AppendLine(
                 $"""
                         /// <summary>
-                        /// To be documented
-                        /// </summary>{string.Join("", jMethod.Arguments.Select((a,i) => (a,i)).Where(pair => !IsPrimitive(pair.a)).Select(pair => $"\n    /// <param name=\"arg{pair.i}\">{pair.a}</param>"))}
-                        /// <returns>{jMethod.ReturnType}</returns>
+                        /// {MethodFormatter.Format(klass, jMethod)}
+                        /// </summary>
                     """);
 
-            sb.AppendLine($"    public {(jMethod.IsStatic ? "static " : "")}{type} {name}({GetArgsDefinition(jMethod.Arguments, jMethod.IsStatic)})");
+            sb.AppendLine($"    public {(isStatic ? "static " : "")}{convertedReturnType} {FirstCharToUpper(cleanedAlias)}({GetArgsDefinition(convertedArgTypes, isStatic)})");
             sb.AppendLine("    {");
 
             if (!string.IsNullOrWhiteSpace(jvalueDefinition))
                 sb.AppendLine("        " + jvalueDefinition);
 
-            sb.AppendLine($"        {(type == "void" ? "" : "var result = ")}{env}->{GetCallSig(jMethod.ReturnType, jMethod.Arguments.Length, jMethod.IsStatic)}{GetCallArgs(cleanedAlias, jMethod.Arguments.Length, jMethod.IsStatic)};");
+            sb.AppendLine($"        {(convertedReturnType == "void" ? "" : "var result = ")}{env}->{GetCallSig(returnType, argsCount, isStatic)}{GetCallArgs(cleanedAlias, argsCount, isStatic)};");
 
             if (refsToDelete.Count > 0)
                 sb.AppendLine($"{string.Join(" ", refsToDelete.Select(r => $"        {env}->DeleteLocalRef({r});\n"))}");
 
-            if (type == "string")
+            if (convertedReturnType == "string")
             {
                 sb.AppendLine($"        string stringResult = {env}->JStringToString((JString*)result);");
                 sb.AppendLine($"        {env}->DeleteLocalRef(result);");
                 sb.AppendLine("        return stringResult;");
             }
-            else if (type != "JObject*" && type.EndsWith('*'))
-                sb.AppendLine($"        return ({type})result;");
-            else if(type != "void")
+            else if (convertedReturnType != "JObject*" && convertedReturnType.EndsWith('*'))
+                sb.AppendLine($"        return ({convertedReturnType})result;");
+            else if(convertedReturnType != "void")
                 sb.AppendLine("        return result;");
 
             sb.Append("    }");
@@ -225,18 +207,20 @@ namespace JniSharpGenerator
 
         private static string GetMethodDefinition(string name)
             => $"private static JMethodID* {name.Replace("$", "_")}_MethodId;";
-        private static string GetMethodInitialization(string fieldName, string[] generics, JavaMethod method)
-            => $"{fieldName} = env->Get{(method.IsStatic ? "Static" : string.Empty)}MethodID(Class, \"{(method.IsConstructor ? "<init>" : method.Name)}\", \"({string.Join(string.Empty, method.Arguments.Select(a => ConvertToDescriptor(a, generics)))}){ConvertToDescriptor(method.ReturnType, generics)}\");";
+        private static string GetMethodInitialization(string fieldName, MethodInfo method)
+            => $"{fieldName} = env->Get{(method.AccessFlags.HasFlag(MethodAccessFlags.ACC_STATIC) ? "Static" : string.Empty)}MethodID(Class, \"{method.Name}\", \"{method.Descriptor}\");";
 
-        private static string GetFieldDefinition(string name)
-            => $"private static JFieldID* {name}_FieldId;";
-        private static string GetFieldInitialization(string[] generics, JavaField field)
-            => $"{field.Name.Replace("$", "_")}_FieldId = env->Get{(field.IsStatic ? "Static" : string.Empty)}FieldID(Class, \"{field.Name}\", \"{ConvertToDescriptor(field.Type, generics)}\");";
+        private static string GetFieldDefinition(string name, string formatted)
+            => 
+            $"    // {formatted}" +
+            $"\n    private static JFieldID* {name}_FieldId;";
+        private static string GetFieldInitialization(FieldInfo field)
+            => $"{field.Name.Replace("$", "_")}_FieldId = env->Get{(field.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC) ? "Static" : string.Empty)}FieldID(Class, \"{field.Name}\", \"{field.Descriptor}\");";
 
         /// <summary>
         /// Generates field accessors, excluding fields where the accessor already exists in the class.
         /// </summary>
-        private static void AppendAccessors(JavaClass klass, StringBuilder klassBuilder)
+        private static void AppendAccessors(ClassFile klass, StringBuilder klassBuilder)
         {
             var existingMethods = klass.Methods.Select(m => FirstCharToUpper(m!.Name)).ToHashSet();
 
@@ -246,23 +230,19 @@ namespace JniSharpGenerator
             klassBuilder.AppendLine();
         }
 
-        private static string GetSharpAccessorDefinition(JavaField jField, AccessorType accessorType)
+        private static string GetSharpAccessorDefinition(FieldInfo jField, AccessorType accessorType)
         {
             StringBuilder sb = new();
-            string paramDoc = accessorType == AccessorType.Setter ? $"\n    /// <param name=\"value\">{jField.Type}</param>" : string.Empty;
-            string convertedType = ConvertType(jField.Type);
-            string env = jField.IsStatic ? "env" : "_env";
+            string formattedType = FormatTypeDescriptor(jField.Descriptor);
+            string convertedType = ConvertType(jField.Descriptor);
+
+            bool isStatic = jField.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC);
+
+            string env = isStatic ? "env" : "_env";
             string cleanedFieldName = jField.Name.Replace("$", "_");
             string prefix = accessorType == AccessorType.Getter ? "Get" : "Set";
 
-            sb.AppendLine(
-                $"""
-                    /// <summary>
-                    /// To be documented
-                    /// </summary>{paramDoc}
-                    {(accessorType == AccessorType.Getter ? $"/// <returns>{jField.Type}</returns>" : string.Empty)}
-                """);
-            sb.AppendLine($"    public {(jField.IsStatic ? "static " : "")}{(accessorType == AccessorType.Getter ? convertedType : "void")} {prefix}{FirstCharToUpper(cleanedFieldName)}({GetAccessorArgs(jField, accessorType)})");
+            sb.AppendLine($"    public {(isStatic ? "static " : "")}{(accessorType == AccessorType.Getter ? convertedType : "void")} {prefix}{FirstCharToUpper(cleanedFieldName)}({GetAccessorArgs(jField, accessorType)})");
             sb.AppendLine("    {");
 
             string? refToDelete = null;
@@ -292,7 +272,7 @@ namespace JniSharpGenerator
             }
             else if (accessorType == AccessorType.Getter)
             {
-                string typeCasting = !IsPrimitive(jField.Type) && convertedType != "JObject*" ? $"({convertedType})" : string.Empty;
+                string typeCasting = !IsPrimitive(jField.Descriptor) && convertedType != "JObject*" ? $"({convertedType})" : string.Empty;
                 sb.AppendLine($"        return {typeCasting}result;");
             }
 
@@ -303,7 +283,8 @@ namespace JniSharpGenerator
 
         private static string GetCallSig(string returnType, int argsCount, bool isStatic)
         {
-            string type = returnType == "void" || IsPrimitive(returnType) ? returnType : "Object";
+            string type = returnType == "V" || IsPrimitive(returnType) ? ConvertType(returnType) : "Object";
+            type = type == "bool" ? "boolean" : type;
             return $"Call{(isStatic ? "Static" : "")}{FirstCharToUpper(type)}Method{(argsCount > 0 ? "A" : "")}";
         }
 
@@ -313,49 +294,47 @@ namespace JniSharpGenerator
         private static string GetArgsDefinition(string[] argTypes, bool hasEnvArg)
         {
             string[] envArg = hasEnvArg ? ["JniEnv* env"] : [];
-            return string.Join(", ", [..envArg, ..argTypes.Select((t, i) => $"{ConvertType(t)} arg{i}")]);
+            return string.Join(", ", [..envArg, ..argTypes.Select((t, i) => $"{t} arg{i}")]);
         }
 
-        private static string GetAccessorArgs(JavaField field, AccessorType accessorType)
+        private static string GetAccessorArgs(FieldInfo field, AccessorType accessorType)
         {
-            string envArg = field.IsStatic ? "JniEnv* env" : string.Empty;
-            string valueArg = accessorType == AccessorType.Getter ? string.Empty : $"{ConvertType(field.Type)} value";
+            string envArg = field.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC) ? "JniEnv* env" : string.Empty;
+            string valueArg = accessorType == AccessorType.Getter ? string.Empty : $"{ConvertType(field.Descriptor)} value";
             string[] args = [envArg, valueArg];
 
             return string.Join(", ", args.Where(a => !string.IsNullOrWhiteSpace(a)));
         }
 
-        private static string GetSharpConstructorDefinition(JavaClass jKlass, MethodData methodData)
+        private static string GetSharpConstructorDefinition(ClassFile jKlass, MethodData methodData)
         {
-            if (!methodData.Method.IsConstructor)
+            if (methodData.Method.Name != "<init>")
                 return string.Empty;
 
             StringBuilder sb = new();
             string cleanedAlias = methodData.Alias.Replace("$", "_");
-            string cleanedType = jKlass.Name.Replace("$", "_");
-            string[] arguments = methodData.Method.Arguments;
+            string cleanedType = jKlass.ThisClass.Split("/")[^1].Replace("$", "_");
 
-
+            string[] convertedArgTypes = [.. ExtractArgTypes(methodData.Method).Select(ConvertType)];
             string env = "env";
-            string[] argTypes = [.. arguments.Select(ConvertType)];
 
-            (string jvalueDefinition, List<string> refsToDelete) = GetJValueArgsDefinition("args", env, argTypes);
+            (string jvalueDefinition, List<string> refsToDelete) = GetJValueArgsDefinition("args", env, convertedArgTypes);
 
             sb.AppendLine(
                 $"""
                         /// <summary>
-                        /// To be documented
-                        /// </summary>{string.Join("", methodData.Method.Arguments.Select((a, i) => (a, i)).Where(pair => !IsPrimitive(pair.a)).Select(pair => $"\n    /// <param name=\"arg{pair.i}\">{pair.a}</param>"))}
+                        /// {MethodFormatter.Format(jKlass, methodData.Method)}
+                        /// </summary>
                     """);
 
-            sb.AppendLine($"    public static {cleanedType} {cleanedAlias}_Constructor({GetArgsDefinition(arguments, true)})");
+            sb.AppendLine($"    public static {cleanedType} {FirstCharToUpper(cleanedAlias)}_Constructor({GetArgsDefinition(convertedArgTypes, true)})");
             sb.AppendLine("    {");
             sb.AppendLine($"        Initialize({env});");
 
             if (!string.IsNullOrWhiteSpace(jvalueDefinition))
                 sb.AppendLine("        " + jvalueDefinition);
 
-            sb.AppendLine($"        var result = {GetNewCall($"{cleanedAlias}_MethodId", arguments.Length)}");
+            sb.AppendLine($"        var result = {GetNewCall($"{cleanedAlias}_MethodId", convertedArgTypes.Length)}");
 
             if (refsToDelete.Count > 0)
                 sb.AppendLine($"{string.Join(" ", refsToDelete.Select(r => $"        {env}->DeleteLocalRef({r});\n"))}");
@@ -405,36 +384,48 @@ namespace JniSharpGenerator
             return (sb.ToString(), deleteLocalRef);
         }
 
-        private static string GetFieldGetCall(JavaField field, string fieldName)
+        private static string GetFieldGetCall(FieldInfo field, string fieldName)
         {
-            string env = field.IsStatic ? "env" : "_env";
-            string prefix = field.IsStatic ? "Static" : string.Empty;
-            string type = IsPrimitive(field.Type) ? FirstCharToUpper(field.Type) : "Object";
-            string source = field.IsStatic ? "Class" : "Object";
+            bool isStatic = field.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC);
+
+            string env = isStatic ? "env" : "_env";
+            string prefix = isStatic ? "Static" : string.Empty;
+
+            var convertedType = FirstCharToUpper(ConvertType(field.Descriptor));
+
+            string type = IsPrimitive(field.Descriptor) ? (convertedType == "Bool" ? "Boolean" : convertedType) : "Object";
+            string source = isStatic ? "Class" : "Object";
 
             return $"{env}->Get{prefix}{type}Field({source}, {fieldName}_FieldId);";
         }
 
-        private static string GetFieldSetCall(JavaField field, string fieldName, string argName)
+        private static string GetFieldSetCall(FieldInfo field, string fieldName, string argName)
         {
-            string env = field.IsStatic ? "env" : "_env";
-            string @static = field.IsStatic ? "Static" : string.Empty;
-            string type = IsPrimitive(field.Type) ? FirstCharToUpper(field.Type) : "Object";
-            string source = field.IsStatic ? "Class" : "Object";
-            bool needCasting = type == "Object" && ConvertType(field.Type) != "JObject*";
+            bool isStatic = field.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC);
+            string env = isStatic ? "env" : "_env";
+            string @static = isStatic ? "Static" : string.Empty;
+
+            var convertedType = FirstCharToUpper(ConvertType(field.Descriptor));
+
+            string type = IsPrimitive(field.Descriptor) ? (convertedType == "Bool" ? "Boolean" : convertedType) : "Object";
+            string source = isStatic ? "Class" : "Object";
+            bool needCasting = type == "Object" && convertedType != "JObject*";
             string typeCasting = needCasting ? "(JObject*)" : string.Empty;
 
             return $"{env}->Set{@static}{type}Field({source}, {fieldName}_FieldId, {typeCasting}{argName});";
         }
 
-        private static List<MethodData> GroupMethodOverloads(IEnumerable<JavaMethod> methods)
+        private static List<MethodData> GroupMethodOverloads(string className, IEnumerable<MethodInfo> methods)
         {
-            IEnumerable<MethodData> overloads = methods.GroupBy(m => m.Name).SelectMany(g =>
+            IEnumerable<MethodData> overloads = methods.Where(m=>m.Name != "<clinit>").GroupBy(m => m.Name).SelectMany(g =>
             {
                 if (g.Count() == 1)
-                    return [new MethodData(g.First().Name, g.First())];
+                {
+                    string name = g.First().Name;
+                    return [new MethodData(name == "<init>" ? className : name, g.First())];
+                }
 
-                return g.Select((m, i)=> new MethodData($"{m.Name}{i}", m));
+                return g.Select((m, i)=> new MethodData($"{(m.Name == "<init>" ? className : m.Name)}{i}", m));
             });
 
             return [..overloads];
@@ -442,5 +433,102 @@ namespace JniSharpGenerator
 
         private static string FirstCharToUpper(string text)
             => char.ToUpper(text[0]) + text[1..];
+
+
+        private static string ExtractReturnType(MethodInfo method)
+            => method.Descriptor.Split(")")[1];
+
+        private static string[] ExtractArgTypes(MethodInfo method)
+        {
+            List<string> args = [];
+
+            for (int i = 1; i < method.Descriptor.Length; i++)
+            {
+                var arg = method.Descriptor[i];
+
+                switch (arg)
+                {
+                    case '[':
+                        args.Add(ExtractArrayDescriptor(method.Descriptor, ref i));
+                        break;
+                    case 'L':
+                        args.Add(ExtractLinkDescriptor(method.Descriptor, ref i));
+                        break;
+                    case ')':
+                        i = method.Descriptor.Length;
+                        break;
+                    default:
+                        args.Add(new string(arg, 1));
+                        break;
+                }
+            }
+
+            return [.. args];
+        }
+
+        private static string ExtractArrayDescriptor(string descriptor, ref int index)
+        {
+            if (descriptor[index] != '[')
+                throw new ArgumentException("Incorrect array start");
+
+            StringBuilder builder = new();
+
+            for (; index < descriptor.Length; index++)
+            {
+                char element = descriptor[index];
+
+                if (element == 'L')
+                {
+                    builder.Append(ExtractLinkDescriptor(descriptor, ref index));
+                    break;
+                }
+
+                builder.Append(element);
+
+                if (element != '[')
+                    break;
+            }
+
+            return builder.ToString();
+        }
+
+        private static string ExtractLinkDescriptor(string descriptor, ref int index)
+        {
+            if (descriptor[index] != 'L')
+                throw new ArgumentException("Incorrect link start");
+
+            StringBuilder builder = new();
+
+            for (; index < descriptor.Length; index++)
+            {
+                builder.Append(descriptor[index]);
+
+                if (descriptor[index] == ';')
+                    break;
+            }
+
+            return builder.ToString();
+        }
+
+        private static string FormatTypeDescriptor(string descriptor)
+        {
+            if (IsPrimitive(descriptor))
+                return ConvertType(descriptor);
+
+            else if (descriptor[0] == '[')
+            {
+                string dimensions = string.Concat(Enumerable.Repeat("[]", descriptor.Count('[')));
+                descriptor = descriptor.Replace("[", string.Empty);
+                var typeStart = descriptor[0].ToString();
+
+                if (IsPrimitive(typeStart))
+                    return ConvertType(typeStart) + dimensions;
+
+                return descriptor[1..^1].Replace('/', '.') + dimensions;
+
+            }
+
+            return descriptor == "V" ? "void" : descriptor[1..^1].Replace('/', '.');
+        }
     }
 }
