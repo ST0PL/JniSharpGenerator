@@ -285,6 +285,7 @@ del JavaSample.jar
 
 
 # Dependencies
+- **[JDK-25](https://www.oracle.com/java/technologies/javase/jdk25-archive-downloads.html)** (for JniSharpGenerator.Sample)
 - **[Visual Studio 2022 or later](https://visualstudio.microsoft.com/vs/) including the Desktop development with C++ workload with all default components**
 - **[.NET 10 SDK or later](https://dotnet.microsoft.com/en-us/download)**
 
