@@ -4,14 +4,20 @@ using JavaNETInterface.Wrappers;
 
 namespace java.io;
 
+// public abstract java.io.InputStream implements java.io.Closeable
 public unsafe class InputStream : JniObject
 {
     public static JClass* Class { get; private set; }
     private static readonly Lock lockObject = new();
     private static bool initialized;
 
+    // private static final int MAX_SKIP_BUFFER_SIZE = 2048;
     private static JFieldID* MAX_SKIP_BUFFER_SIZE_FieldId;
+
+    // private static final int DEFAULT_BUFFER_SIZE = 16384;
     private static JFieldID* DEFAULT_BUFFER_SIZE_FieldId;
+
+    // private static final int MAX_BUFFER_SIZE = 2147483639;
     private static JFieldID* MAX_BUFFER_SIZE_FieldId;
 
     private static JMethodID* InputStream_MethodId;
@@ -97,7 +103,7 @@ public unsafe class InputStream : JniObject
     }
 
     /// <summary>
-    /// To be documented
+    /// public InputStream();
     /// </summary>
     public static InputStream InputStream_Constructor(JniEnv* env)
     {
@@ -106,29 +112,25 @@ public unsafe class InputStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public static java.io.InputStream nullInputStream();
     /// </summary>
-    /// <returns>java.io.InputStream</returns>
     public static JObject* NullInputStream(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, nullInputStream_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public abstract int read();
     /// </summary>
-    /// <returns>int</returns>
-    public int Read()
+    public int Read0()
     {
         var result = _env->CallIntMethod(Object, read0_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public int read(byte[] arg0);
     /// </summary>
-    /// <param name="arg0">byte[]</param>
-    /// <returns>int</returns>
-    public int Read(JByteArray* arg0)
+    public int Read1(JByteArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = (JObject*)arg0;
@@ -137,11 +139,9 @@ public unsafe class InputStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public int read(byte[] arg0, int arg1, int arg2);
     /// </summary>
-    /// <param name="arg0">byte[]</param>
-    /// <returns>int</returns>
-    public int Read(JByteArray* arg0, int arg1, int arg2)
+    public int Read2(JByteArray* arg0, int arg1, int arg2)
     {
         JValue* args = stackalloc JValue[3];
         args[0].L = (JObject*)arg0;
@@ -152,19 +152,17 @@ public unsafe class InputStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public byte[] readAllBytes();
     /// </summary>
-    /// <returns>byte[]</returns>
     public JByteArray* ReadAllBytes()
     {
         var result = _env->CallObjectMethod(Object, readAllBytes_MethodId);
         return (JByteArray*)result;
     }
     /// <summary>
-    /// To be documented
+    /// public byte[] readNBytes(int arg0);
     /// </summary>
-    /// <returns>byte[]</returns>
-    public JByteArray* ReadNBytes(int arg0)
+    public JByteArray* ReadNBytes0(int arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].I = arg0;
@@ -173,11 +171,9 @@ public unsafe class InputStream : JniObject
         return (JByteArray*)result;
     }
     /// <summary>
-    /// To be documented
+    /// public int readNBytes(byte[] arg0, int arg1, int arg2);
     /// </summary>
-    /// <param name="arg0">byte[]</param>
-    /// <returns>int</returns>
-    public int ReadNBytes(JByteArray* arg0, int arg1, int arg2)
+    public int ReadNBytes1(JByteArray* arg0, int arg1, int arg2)
     {
         JValue* args = stackalloc JValue[3];
         args[0].L = (JObject*)arg0;
@@ -188,9 +184,8 @@ public unsafe class InputStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public long skip(long arg0);
     /// </summary>
-    /// <returns>long</returns>
     public long Skip(long arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -200,9 +195,8 @@ public unsafe class InputStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public void skipNBytes(long arg0);
     /// </summary>
-    /// <returns>void</returns>
     public void SkipNBytes(long arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -211,26 +205,23 @@ public unsafe class InputStream : JniObject
         _env->CallVoidMethodA(Object, skipNBytes_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public int available();
     /// </summary>
-    /// <returns>int</returns>
     public int Available()
     {
         var result = _env->CallIntMethod(Object, available_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public void close();
     /// </summary>
-    /// <returns>void</returns>
     public void Close()
     {
         _env->CallVoidMethod(Object, close_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public void mark(int arg0);
     /// </summary>
-    /// <returns>void</returns>
     public void Mark(int arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -239,27 +230,23 @@ public unsafe class InputStream : JniObject
         _env->CallVoidMethodA(Object, mark_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void reset();
     /// </summary>
-    /// <returns>void</returns>
     public void Reset()
     {
         _env->CallVoidMethod(Object, reset_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public boolean markSupported();
     /// </summary>
-    /// <returns>boolean</returns>
     public bool MarkSupported()
     {
         var result = _env->CallBooleanMethod(Object, markSupported_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public long transferTo(java.io.OutputStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.OutputStream</param>
-    /// <returns>long</returns>
     public long TransferTo(JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];

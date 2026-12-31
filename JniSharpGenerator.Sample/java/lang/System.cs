@@ -5,21 +5,41 @@ using JavaNETInterface.Wrappers;
 
 namespace java.lang;
 
+// public final java.lang.System
 public unsafe class System : JniObject
 {
     public static JClass* Class { get; private set; }
     private static readonly Lock lockObject = new();
     private static bool initialized;
 
+    // public static final java.io.InputStream in;
     private static JFieldID* in_FieldId;
+
+    // public static final java.io.PrintStream out;
     private static JFieldID* out_FieldId;
+
+    // public static final java.io.PrintStream err;
     private static JFieldID* err_FieldId;
+
+    // private static java.io.InputStream initialIn;
     private static JFieldID* initialIn_FieldId;
+
+    // private static java.io.PrintStream initialErr;
     private static JFieldID* initialErr_FieldId;
+
+    // private static java.lang.String notSupportedJnuEncoding;
     private static JFieldID* notSupportedJnuEncoding_FieldId;
+
+    // private static volatile java.io.Console cons;
     private static JFieldID* cons_FieldId;
+
+    // private static java.util.Properties props;
     private static JFieldID* props_FieldId;
+
+    // private static java.lang.String lineSeparator;
     private static JFieldID* lineSeparator_FieldId;
+
+    // static java.lang.ModuleLayer bootLayer;
     private static JFieldID* bootLayer_FieldId;
 
     private static JMethodID* registerNatives_MethodId;
@@ -58,7 +78,7 @@ public unsafe class System : JniObject
     private static JMethodID* mapLibraryName_MethodId;
     private static JMethodID* newPrintStream_MethodId;
     private static JMethodID* logInitException_MethodId;
-    //private static JMethodID* createProperties_MethodId; java.lang.NoSuchMethodError
+    private static JMethodID* createProperties_MethodId;
     private static JMethodID* initPhase1_MethodId;
     private static JMethodID* initPhase2_MethodId;
     private static JMethodID* initPhase3_MethodId;
@@ -123,7 +143,7 @@ public unsafe class System : JniObject
             mapLibraryName_MethodId = env->GetStaticMethodID(Class, "mapLibraryName", "(Ljava/lang/String;)Ljava/lang/String;");
             newPrintStream_MethodId = env->GetStaticMethodID(Class, "newPrintStream", "(Ljava/io/OutputStream;Ljava/lang/String;)Ljava/io/PrintStream;");
             logInitException_MethodId = env->GetStaticMethodID(Class, "logInitException", "(ZZLjava/lang/String;Ljava/lang/Throwable;)V");
-            //createProperties_MethodId = env->GetStaticMethodID(Class, "createProperties", "(Ljava/util/Map;Ljava/lang/String;)Ljava/util/Properties;"); java.lang.NoSuchMethodError
+            createProperties_MethodId = env->GetStaticMethodID(Class, "createProperties", "(Ljava/util/Map;)Ljava/util/Properties;");
             initPhase1_MethodId = env->GetStaticMethodID(Class, "initPhase1", "()V");
             initPhase2_MethodId = env->GetStaticMethodID(Class, "initPhase2", "(ZZ)I");
             initPhase3_MethodId = env->GetStaticMethodID(Class, "initPhase3", "()V");
@@ -132,50 +152,30 @@ public unsafe class System : JniObject
             initialized = true;
         }
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.InputStream</returns>
-    public static InputStream GetIn(JniEnv* env)
+    public static JObject* GetIn(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, in_FieldId);
-        return new(env, result);
+        return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.PrintStream</returns>
     public static PrintStream GetOut(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, out_FieldId);
         return new(env, result);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.PrintStream</returns>
-    public static PrintStream GetErr(JniEnv* env)
+    public static JObject* GetErr(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, err_FieldId);
-        return new(env, result);
+        return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.InputStream</returns>
-    public static InputStream GetInitialIn(JniEnv* env)
+    public static JObject* GetInitialIn(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, initialIn_FieldId);
-        return new(env, result);
+        return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.PrintStream</returns>
-    public static PrintStream GetInitialErr(JniEnv* env)
+    public static JObject* GetInitialErr(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, initialErr_FieldId);
-        return new(env, result);
+        return result;
     }
     public static string GetNotSupportedJnuEncoding(JniEnv* env)
     {
@@ -184,19 +184,11 @@ public unsafe class System : JniObject
         env->DeleteLocalRef(result);
         return stringResult;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.Console</returns>
     public static JObject* GetCons(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, cons_FieldId);
         return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.util.Properties</returns>
     public static JObject* GetProps(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, props_FieldId);
@@ -209,30 +201,16 @@ public unsafe class System : JniObject
         env->DeleteLocalRef(result);
         return stringResult;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.lang.ModuleLayer</returns>
     public static JObject* GetBootLayer(JniEnv* env)
     {
         var result = env->GetStaticObjectField(Class, bootLayer_FieldId);
         return result;
     }
 
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.io.InputStream</param>
-    
     public static void SetInitialIn(JniEnv* env, JObject* value)
     {
         env->SetStaticObjectField(Class, initialIn_FieldId, value);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.io.PrintStream</param>
-    
     public static void SetInitialErr(JniEnv* env, JObject* value)
     {
         env->SetStaticObjectField(Class, initialErr_FieldId, value);
@@ -240,23 +218,13 @@ public unsafe class System : JniObject
     public static void SetNotSupportedJnuEncoding(JniEnv* env, string value)
     {
         JObject* stringValue = (JObject*)env->NewStringUTF(value);
-        env->SetStaticObjectField(Class, notSupportedJnuEncoding_FieldId, stringValue);
+        env->SetStaticObjectField(Class, notSupportedJnuEncoding_FieldId, (JObject*)stringValue);
         env->DeleteLocalRef(stringValue);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.io.Console</param>
-    
     public static void SetCons(JniEnv* env, JObject* value)
     {
         env->SetStaticObjectField(Class, cons_FieldId, value);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.util.Properties</param>
-    
     public static void SetProps(JniEnv* env, JObject* value)
     {
         env->SetStaticObjectField(Class, props_FieldId, value);
@@ -264,21 +232,16 @@ public unsafe class System : JniObject
     public static void SetLineSeparator(JniEnv* env, string value)
     {
         JObject* stringValue = (JObject*)env->NewStringUTF(value);
-        env->SetStaticObjectField(Class, lineSeparator_FieldId, stringValue);
+        env->SetStaticObjectField(Class, lineSeparator_FieldId, (JObject*)stringValue);
         env->DeleteLocalRef(stringValue);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.lang.ModuleLayer</param>
-    
     public static void SetBootLayer(JniEnv* env, JObject* value)
     {
         env->SetStaticObjectField(Class, bootLayer_FieldId, value);
     }
 
     /// <summary>
-    /// To be documented
+    /// private System();
     /// </summary>
     public static System System_Constructor(JniEnv* env)
     {
@@ -287,18 +250,15 @@ public unsafe class System : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// private static native void registerNatives();
     /// </summary>
-    /// <returns>void</returns>
     public static void RegisterNatives(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, registerNatives_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public static void setIn(java.io.InputStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.InputStream</param>
-    /// <returns>void</returns>
     public static void SetIn(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -307,10 +267,8 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setIn_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static void setOut(java.io.PrintStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.PrintStream</param>
-    /// <returns>void</returns>
     public static void SetOut(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -319,10 +277,8 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setOut_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static void setErr(java.io.PrintStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.PrintStream</param>
-    /// <returns>void</returns>
     public static void SetErr(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -331,28 +287,24 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setErr_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static java.io.Console console();
     /// </summary>
-    /// <returns>java.io.Console</returns>
     public static JObject* Console(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, console_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.nio.channels.Channel inheritedChannel();
     /// </summary>
-    /// <returns>java.nio.channels.Channel</returns>
     public static JObject* InheritedChannel(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, inheritedChannel_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// private static native void setIn0(java.io.InputStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.InputStream</param>
-    /// <returns>void</returns>
     public static void SetIn0(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -361,10 +313,8 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setIn0_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// private static native void setOut0(java.io.PrintStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.PrintStream</param>
-    /// <returns>void</returns>
     public static void SetOut0(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -373,10 +323,8 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setOut0_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// private static native void setErr0(java.io.PrintStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.PrintStream</param>
-    /// <returns>void</returns>
     public static void SetErr0(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -385,10 +333,8 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setErr0_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static void setSecurityManager(java.lang.SecurityManager arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.SecurityManager</param>
-    /// <returns>void</returns>
     public static void SetSecurityManager(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -397,38 +343,32 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setSecurityManager_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.SecurityManager getSecurityManager();
     /// </summary>
-    /// <returns>java.lang.SecurityManager</returns>
     public static JObject* GetSecurityManager(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, getSecurityManager_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static native long currentTimeMillis();
     /// </summary>
-    /// <returns>long</returns>
     public static long CurrentTimeMillis(JniEnv* env)
     {
         var result = env->CallStaticLongMethod(Class, currentTimeMillis_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static native long nanoTime();
     /// </summary>
-    /// <returns>long</returns>
     public static long NanoTime(JniEnv* env)
     {
         var result = env->CallStaticLongMethod(Class, nanoTime_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static native void arraycopy(java.lang.Object arg0, int arg1, java.lang.Object arg2, int arg3, int arg4);
     /// </summary>
-    /// <param name="arg0">java.lang.Object</param>
-    /// <param name="arg2">java.lang.Object</param>
-    /// <returns>void</returns>
     public static void Arraycopy(JniEnv* env, JObject* arg0, int arg1, JObject* arg2, int arg3, int arg4)
     {
         JValue* args = stackalloc JValue[5];
@@ -441,10 +381,8 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, arraycopy_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static native int identityHashCode(java.lang.Object arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.Object</param>
-    /// <returns>int</returns>
     public static int IdentityHashCode(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -454,18 +392,16 @@ public unsafe class System : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.util.Properties getProperties();
     /// </summary>
-    /// <returns>java.util.Properties</returns>
     public static JObject* GetProperties(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, getProperties_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.String lineSeparator();
     /// </summary>
-    /// <returns>java.lang.String</returns>
     public static string LineSeparator(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, lineSeparator_MethodId);
@@ -474,10 +410,8 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// public static void setProperties(java.util.Properties arg0);
     /// </summary>
-    /// <param name="arg0">java.util.Properties</param>
-    /// <returns>void</returns>
     public static void SetProperties(JniEnv* env, JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -486,11 +420,9 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, setProperties_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.String getProperty(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>java.lang.String</returns>
-    public static string GetProperty(JniEnv* env, string arg0)
+    public static string GetProperty0(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)env->NewStringUTF(arg0);
@@ -504,12 +436,9 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.String getProperty(java.lang.String arg0, java.lang.String arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.lang.String</param>
-    /// <returns>java.lang.String</returns>
-    public static string GetProperty(JniEnv* env, string arg0, string arg1)
+    public static string GetProperty1(JniEnv* env, string arg0, string arg1)
     {
         JValue* args = stackalloc JValue[2];
         JObject* stringArg0 = (JObject*)env->NewStringUTF(arg0);
@@ -526,11 +455,8 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.String setProperty(java.lang.String arg0, java.lang.String arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.lang.String</param>
-    /// <returns>java.lang.String</returns>
     public static string SetProperty(JniEnv* env, string arg0, string arg1)
     {
         JValue* args = stackalloc JValue[2];
@@ -548,10 +474,8 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.String clearProperty(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>java.lang.String</returns>
     public static string ClearProperty(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -566,10 +490,8 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// private static void checkKey(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
     public static void CheckKey(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -581,11 +503,9 @@ public unsafe class System : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.String getenv(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>java.lang.String</returns>
-    public static string Getenv(JniEnv* env, string arg0)
+    public static string Getenv0(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)env->NewStringUTF(arg0);
@@ -599,20 +519,17 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.util.Map<java.lang.String, java.lang.String> getenv();
     /// </summary>
-    /// <returns>java.util.Map<java.lang.String, java.lang.String></returns>
-    public static JObject* Getenv(JniEnv* env)
+    public static JObject* Getenv1(JniEnv* env)
     {
         var result = env->CallStaticObjectMethod(Class, getenv1_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.System$Logger getLogger(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>java.lang.System$Logger</returns>
-    public static JObject* GetLogger(JniEnv* env, string arg0)
+    public static JObject* GetLogger0(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)env->NewStringUTF(arg0);
@@ -624,12 +541,9 @@ public unsafe class System : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static java.lang.System$Logger getLogger(java.lang.String arg0, java.util.ResourceBundle arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.util.ResourceBundle</param>
-    /// <returns>java.lang.System$Logger</returns>
-    public static JObject* GetLogger(JniEnv* env, string arg0, JObject* arg1)
+    public static JObject* GetLogger1(JniEnv* env, string arg0, JObject* arg1)
     {
         JValue* args = stackalloc JValue[2];
         JObject* stringArg0 = (JObject*)env->NewStringUTF(arg0);
@@ -642,9 +556,8 @@ public unsafe class System : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public static void exit(int arg0);
     /// </summary>
-    /// <returns>void</returns>
     public static void Exit(JniEnv* env, int arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -653,26 +566,22 @@ public unsafe class System : JniObject
         env->CallStaticVoidMethodA(Class, exit_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public static void gc();
     /// </summary>
-    /// <returns>void</returns>
     public static void Gc(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, gc_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public static void runFinalization();
     /// </summary>
-    /// <returns>void</returns>
     public static void RunFinalization(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, runFinalization_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public static void load(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
     public static void Load(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -684,10 +593,8 @@ public unsafe class System : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// public static void loadLibrary(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
     public static void LoadLibrary(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -699,10 +606,8 @@ public unsafe class System : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// public static native java.lang.String mapLibraryName(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>java.lang.String</returns>
     public static string MapLibraryName(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -717,11 +622,8 @@ public unsafe class System : JniObject
         return stringResult;
     }
     /// <summary>
-    /// To be documented
+    /// private static java.io.PrintStream newPrintStream(java.io.OutputStream arg0, java.lang.String arg1);
     /// </summary>
-    /// <param name="arg0">java.io.OutputStream</param>
-    /// <param name="arg1">java.lang.String</param>
-    /// <returns>java.io.PrintStream</returns>
     public static JObject* NewPrintStream(JniEnv* env, JObject* arg0, string arg1)
     {
         JValue* args = stackalloc JValue[2];
@@ -735,11 +637,8 @@ public unsafe class System : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// private static void logInitException(boolean arg0, boolean arg1, java.lang.String arg2, java.lang.Throwable arg3);
     /// </summary>
-    /// <param name="arg2">java.lang.String</param>
-    /// <param name="arg3">java.lang.Throwable</param>
-    /// <returns>void</returns>
     public static void LogInitException(JniEnv* env, bool arg0, bool arg1, string arg2, JObject* arg3)
     {
         JValue* args = stackalloc JValue[4];
@@ -754,32 +653,26 @@ public unsafe class System : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// private static java.util.Properties createProperties(java.util.Map<java.lang.String, java.lang.String> arg0);
     /// </summary>
-    /// <param name="arg0">java.util.Map<java.lang.String</param>
-    /// <param name="arg1">java.lang.String></param>
-    /// <returns>java.util.Properties</returns>
-    //public static JObject* CreateProperties(JniEnv* env, JObject* arg0, JObject* arg1) java.lang.NoSuchMethodError
-    //{
-    //    JValue* args = stackalloc JValue[2];
-    //    args[0].L = arg0;
-    //    args[1].L = arg1;
+    public static JObject* CreateProperties(JniEnv* env, JObject* arg0)
+    {
+        JValue* args = stackalloc JValue[1];
+        args[0].L = arg0;
 
-    //    var result = env->CallStaticObjectMethodA(Class, createProperties_MethodId, args);
-    //    return result;
-    //}
+        var result = env->CallStaticObjectMethodA(Class, createProperties_MethodId, args);
+        return result;
+    }
     /// <summary>
-    /// To be documented
+    /// private static void initPhase1();
     /// </summary>
-    /// <returns>void</returns>
     public static void InitPhase1(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, initPhase1_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// private static int initPhase2(boolean arg0, boolean arg1);
     /// </summary>
-    /// <returns>int</returns>
     public static int InitPhase2(JniEnv* env, bool arg0, bool arg1)
     {
         JValue* args = stackalloc JValue[2];
@@ -790,17 +683,15 @@ public unsafe class System : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// private static void initPhase3();
     /// </summary>
-    /// <returns>void</returns>
     public static void InitPhase3(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, initPhase3_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// private static void setJavaLangAccess();
     /// </summary>
-    /// <returns>void</returns>
     public static void SetJavaLangAccess(JniEnv* env)
     {
         env->CallStaticVoidMethod(Class, setJavaLangAccess_MethodId);

@@ -21,7 +21,7 @@ namespace JniSharpGenerator
         private static bool IsPrimitive(string descriptor)
             => _primitivesMap.ContainsKey(descriptor);
 
-        private static string ConvertType(string descriptor)
+        private static string ConvertType(string descriptor, bool signedByte = false)
         {
             bool isArray = descriptor.Contains('[');
 
@@ -35,7 +35,7 @@ namespace JniSharpGenerator
             }
 
             if (_primitivesMap.TryGetValue(descriptor, out var primitive))
-                return primitive;
+                return signedByte && descriptor == "B" ? "s" + primitive : primitive; // Corrections to the mapping of descriptor `B` to a signed byte if it's a return type or method arg
 
             return descriptor switch
             {
@@ -159,14 +159,14 @@ namespace JniSharpGenerator
         {
             StringBuilder sb = new();
             string returnType = ExtractReturnType(jMethod);
-            string convertedReturnType = ConvertType(returnType);
+            string convertedReturnType = ConvertType(returnType, signedByte: true);
             string cleanedName = cleanedName = jMethod.Name.Replace("$", "_");
             string cleanedAlias = alias?.Replace("$", "_") ?? cleanedName;
 
             bool isStatic = jMethod.AccessFlags.HasFlag(MethodAccessFlags.ACC_STATIC);
 
             string env = isStatic ? "env" : "_env";
-            string[] convertedArgTypes = [.. ExtractArgTypes(jMethod).Select(ConvertType)];
+            string[] convertedArgTypes = [.. ExtractArgTypes(jMethod).Select(t => ConvertType(t, signedByte: true))];
             int argsCount = convertedArgTypes.Length;
 
             (string jvalueDefinition, List<string> refsToDelete) = GetJValueArgsDefinition("args", env, convertedArgTypes);
@@ -211,8 +211,8 @@ namespace JniSharpGenerator
             => $"{fieldName} = env->Get{(method.AccessFlags.HasFlag(MethodAccessFlags.ACC_STATIC) ? "Static" : string.Empty)}MethodID(Class, \"{method.Name}\", \"{method.Descriptor}\");";
 
         private static string GetFieldDefinition(string name, string formatted)
-            => 
-            $"    // {formatted}" +
+            =>
+            $"    // {formatted.ReplaceLineEndings("\n    // ")}" + // Fix for line break handling in comments for multi-line field values
             $"\n    private static JFieldID* {name}_FieldId;";
         private static string GetFieldInitialization(FieldInfo field)
             => $"{field.Name.Replace("$", "_")}_FieldId = env->Get{(field.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC) ? "Static" : string.Empty)}FieldID(Class, \"{field.Name}\", \"{field.Descriptor}\");";
@@ -233,8 +233,7 @@ namespace JniSharpGenerator
         private static string GetSharpAccessorDefinition(FieldInfo jField, AccessorType accessorType)
         {
             StringBuilder sb = new();
-            string formattedType = FormatTypeDescriptor(jField.Descriptor);
-            string convertedType = ConvertType(jField.Descriptor);
+            string convertedType = ConvertType(jField.Descriptor, signedByte: true);
 
             bool isStatic = jField.AccessFlags.HasFlag(FieldAccessFlags.ACC_STATIC);
 
@@ -315,7 +314,7 @@ namespace JniSharpGenerator
             string cleanedAlias = methodData.Alias.Replace("$", "_");
             string cleanedType = jKlass.ThisClass.Split("/")[^1].Replace("$", "_");
 
-            string[] convertedArgTypes = [.. ExtractArgTypes(methodData.Method).Select(ConvertType)];
+            string[] convertedArgTypes = [.. ExtractArgTypes(methodData.Method).Select(t => ConvertType(t, signedByte: true))];
             string env = "env";
 
             (string jvalueDefinition, List<string> refsToDelete) = GetJValueArgsDefinition("args", env, convertedArgTypes);
@@ -405,7 +404,7 @@ namespace JniSharpGenerator
             string env = isStatic ? "env" : "_env";
             string @static = isStatic ? "Static" : string.Empty;
 
-            var convertedType = FirstCharToUpper(ConvertType(field.Descriptor));
+            var convertedType = FirstCharToUpper(ConvertType(field.Descriptor, signedByte: true));
 
             string type = IsPrimitive(field.Descriptor) ? (convertedType == "Bool" ? "Boolean" : convertedType) : "Object";
             string source = isStatic ? "Class" : "Object";

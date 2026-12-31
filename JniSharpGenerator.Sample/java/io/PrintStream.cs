@@ -4,20 +4,35 @@ using JavaNETInterface.Wrappers;
 
 namespace java.io;
 
+// public java.io.PrintStream extends java.io.FilterOutputStream implements java.lang.Appendable, java.io.Closeable
 public unsafe class PrintStream : JniObject
 {
     public static JClass* Class { get; private set; }
     private static readonly Lock lockObject = new();
     private static bool initialized;
 
+    // private final boolean autoFlush;
     private static JFieldID* autoFlush_FieldId;
+
+    // private boolean trouble;
     private static JFieldID* trouble_FieldId;
+
+    // private java.util.Formatter formatter;
     private static JFieldID* formatter_FieldId;
+
+    // private final java.nio.charset.Charset charset;
     private static JFieldID* charset_FieldId;
+
+    // private java.io.BufferedWriter textOut;
     private static JFieldID* textOut_FieldId;
+
+    // private java.io.OutputStreamWriter charOut;
     private static JFieldID* charOut_FieldId;
+
+    // private boolean closing;
     private static JFieldID* closing_FieldId;
 
+    private static JMethodID* requireNonNull_MethodId;
     private static JMethodID* toCharset_MethodId;
     private static JMethodID* PrintStream0_MethodId;
     private static JMethodID* PrintStream1_MethodId;
@@ -97,6 +112,7 @@ public unsafe class PrintStream : JniObject
             charOut_FieldId = env->GetFieldID(Class, "charOut", "Ljava/io/OutputStreamWriter;");
             closing_FieldId = env->GetFieldID(Class, "closing", "Z");
 
+            requireNonNull_MethodId = env->GetStaticMethodID(Class, "requireNonNull", "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
             toCharset_MethodId = env->GetStaticMethodID(Class, "toCharset", "(Ljava/lang/String;)Ljava/nio/charset/Charset;");
             PrintStream0_MethodId = env->GetMethodID(Class, "<init>", "(ZLjava/io/OutputStream;)V");
             PrintStream1_MethodId = env->GetMethodID(Class, "<init>", "(ZLjava/nio/charset/Charset;Ljava/io/OutputStream;)V");
@@ -169,37 +185,21 @@ public unsafe class PrintStream : JniObject
         var result = _env->GetBooleanField(Object, trouble_FieldId);
         return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.util.Formatter</returns>
     public JObject* GetFormatter()
     {
         var result = _env->GetObjectField(Object, formatter_FieldId);
         return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.nio.charset.Charset</returns>
     public JObject* GetCharset()
     {
         var result = _env->GetObjectField(Object, charset_FieldId);
         return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.BufferedWriter</returns>
     public JObject* GetTextOut()
     {
         var result = _env->GetObjectField(Object, textOut_FieldId);
         return result;
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <returns>java.io.OutputStreamWriter</returns>
     public JObject* GetCharOut()
     {
         var result = _env->GetObjectField(Object, charOut_FieldId);
@@ -219,38 +219,18 @@ public unsafe class PrintStream : JniObject
     {
         _env->SetBooleanField(Object, trouble_FieldId, value);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.util.Formatter</param>
-    
     public void SetFormatter(JObject* value)
     {
         _env->SetObjectField(Object, formatter_FieldId, value);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.nio.charset.Charset</param>
-    
     public void SetCharset(JObject* value)
     {
         _env->SetObjectField(Object, charset_FieldId, value);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.io.BufferedWriter</param>
-    
     public void SetTextOut(JObject* value)
     {
         _env->SetObjectField(Object, textOut_FieldId, value);
     }
-    /// <summary>
-    /// To be documented
-    /// </summary>
-    /// <param name="value">java.io.OutputStreamWriter</param>
-    
     public void SetCharOut(JObject* value)
     {
         _env->SetObjectField(Object, charOut_FieldId, value);
@@ -261,9 +241,8 @@ public unsafe class PrintStream : JniObject
     }
 
     /// <summary>
-    /// To be documented
+    /// private PrintStream(boolean arg0, java.io.OutputStream arg1);
     /// </summary>
-    /// <param name="arg1">java.io.OutputStream</param>
     public static PrintStream PrintStream0_Constructor(JniEnv* env, bool arg0, JObject* arg1)
     {
         Initialize(env);
@@ -275,10 +254,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// private PrintStream(boolean arg0, java.nio.charset.Charset arg1, java.io.OutputStream arg2);
     /// </summary>
-    /// <param name="arg1">java.nio.charset.Charset</param>
-    /// <param name="arg2">java.io.OutputStream</param>
     public static PrintStream PrintStream1_Constructor(JniEnv* env, bool arg0, JObject* arg1, JObject* arg2)
     {
         Initialize(env);
@@ -291,9 +268,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.OutputStream arg0);
     /// </summary>
-    /// <param name="arg0">java.io.OutputStream</param>
     public static PrintStream PrintStream2_Constructor(JniEnv* env, JObject* arg0)
     {
         Initialize(env);
@@ -304,9 +280,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.OutputStream arg0, boolean arg1);
     /// </summary>
-    /// <param name="arg0">java.io.OutputStream</param>
     public static PrintStream PrintStream3_Constructor(JniEnv* env, JObject* arg0, bool arg1)
     {
         Initialize(env);
@@ -318,10 +293,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.OutputStream arg0, boolean arg1, java.lang.String arg2);
     /// </summary>
-    /// <param name="arg0">java.io.OutputStream</param>
-    /// <param name="arg2">java.lang.String</param>
     public static PrintStream PrintStream4_Constructor(JniEnv* env, JObject* arg0, bool arg1, string arg2)
     {
         Initialize(env);
@@ -337,10 +310,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.OutputStream arg0, boolean arg1, java.nio.charset.Charset arg2);
     /// </summary>
-    /// <param name="arg0">java.io.OutputStream</param>
-    /// <param name="arg2">java.nio.charset.Charset</param>
     public static PrintStream PrintStream5_Constructor(JniEnv* env, JObject* arg0, bool arg1, JObject* arg2)
     {
         Initialize(env);
@@ -353,9 +324,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
     public static PrintStream PrintStream6_Constructor(JniEnv* env, string arg0)
     {
         Initialize(env);
@@ -369,10 +339,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.lang.String arg0, java.lang.String arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.lang.String</param>
     public static PrintStream PrintStream7_Constructor(JniEnv* env, string arg0, string arg1)
     {
         Initialize(env);
@@ -389,10 +357,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.lang.String arg0, java.nio.charset.Charset arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.nio.charset.Charset</param>
     public static PrintStream PrintStream8_Constructor(JniEnv* env, string arg0, JObject* arg1)
     {
         Initialize(env);
@@ -407,9 +373,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.File arg0);
     /// </summary>
-    /// <param name="arg0">java.io.File</param>
     public static PrintStream PrintStream9_Constructor(JniEnv* env, JObject* arg0)
     {
         Initialize(env);
@@ -420,10 +385,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.File arg0, java.lang.String arg1);
     /// </summary>
-    /// <param name="arg0">java.io.File</param>
-    /// <param name="arg1">java.lang.String</param>
     public static PrintStream PrintStream10_Constructor(JniEnv* env, JObject* arg0, string arg1)
     {
         Initialize(env);
@@ -438,10 +401,8 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// public PrintStream(java.io.File arg0, java.nio.charset.Charset arg1);
     /// </summary>
-    /// <param name="arg0">java.io.File</param>
-    /// <param name="arg1">java.nio.charset.Charset</param>
     public static PrintStream PrintStream11_Constructor(JniEnv* env, JObject* arg0, JObject* arg1)
     {
         Initialize(env);
@@ -453,10 +414,23 @@ public unsafe class PrintStream : JniObject
         return new(env, result);
     }
     /// <summary>
-    /// To be documented
+    /// private static <T> T requireNonNull(T arg0, java.lang.String arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>java.nio.charset.Charset</returns>
+    public static JObject* RequireNonNull(JniEnv* env, JObject* arg0, string arg1)
+    {
+        JValue* args = stackalloc JValue[2];
+        args[0].L = arg0;
+        JObject* stringArg1 = (JObject*)env->NewStringUTF(arg1);
+        args[1].L = stringArg1;
+
+        var result = env->CallStaticObjectMethodA(Class, requireNonNull_MethodId, args);
+        env->DeleteLocalRef(stringArg1);
+
+        return result;
+    }
+    /// <summary>
+    /// private static java.nio.charset.Charset toCharset(java.lang.String arg0);
+    /// </summary>
     public static JObject* ToCharset(JniEnv* env, string arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -469,59 +443,52 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// private void ensureOpen();
     /// </summary>
-    /// <returns>void</returns>
     public void EnsureOpen()
     {
         _env->CallVoidMethod(Object, ensureOpen_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public void flush();
     /// </summary>
-    /// <returns>void</returns>
     public void Flush()
     {
         _env->CallVoidMethod(Object, flush_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public void close();
     /// </summary>
-    /// <returns>void</returns>
     public void Close()
     {
         _env->CallVoidMethod(Object, close_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public boolean checkError();
     /// </summary>
-    /// <returns>boolean</returns>
     public bool CheckError()
     {
         var result = _env->CallBooleanMethod(Object, checkError_MethodId);
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// protected void setError();
     /// </summary>
-    /// <returns>void</returns>
     public void SetError()
     {
         _env->CallVoidMethod(Object, setError_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// protected void clearError();
     /// </summary>
-    /// <returns>void</returns>
     public void ClearError()
     {
         _env->CallVoidMethod(Object, clearError_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public void write(int arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Write(int arg0)
+    public void Write0(int arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].I = arg0;
@@ -529,11 +496,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, write0_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void write(byte[] arg0, int arg1, int arg2);
     /// </summary>
-    /// <param name="arg0">byte[]</param>
-    /// <returns>void</returns>
-    public void Write(JByteArray* arg0, int arg1, int arg2)
+    public void Write1(JByteArray* arg0, int arg1, int arg2)
     {
         JValue* args = stackalloc JValue[3];
         args[0].L = (JObject*)arg0;
@@ -543,11 +508,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, write1_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void write(byte[] arg0);
     /// </summary>
-    /// <param name="arg0">byte[]</param>
-    /// <returns>void</returns>
-    public void Write(JByteArray* arg0)
+    public void Write2(JByteArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = (JObject*)arg0;
@@ -555,11 +518,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, write2_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// private void write(char[] arg0);
     /// </summary>
-    /// <param name="arg0">char[]</param>
-    /// <returns>void</returns>
-    public void Write(JCharArray* arg0)
+    public void Write3(JCharArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = (JObject*)arg0;
@@ -567,11 +528,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, write3_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// private void write(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
-    public void Write(string arg0)
+    public void Write4(string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)_env->NewStringUTF(arg0);
@@ -582,10 +541,8 @@ public unsafe class PrintStream : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// public void writeBytes(byte[] arg0);
     /// </summary>
-    /// <param name="arg0">byte[]</param>
-    /// <returns>void</returns>
     public void WriteBytes(JByteArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
@@ -594,11 +551,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, writeBytes_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// private void writeln(char[] arg0);
     /// </summary>
-    /// <param name="arg0">char[]</param>
-    /// <returns>void</returns>
-    public void Writeln(JCharArray* arg0)
+    public void Writeln0(JCharArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = (JObject*)arg0;
@@ -606,11 +561,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, writeln0_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// private void writeln(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
-    public void Writeln(string arg0)
+    public void Writeln1(string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)_env->NewStringUTF(arg0);
@@ -621,18 +574,16 @@ public unsafe class PrintStream : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// private void newLine();
     /// </summary>
-    /// <returns>void</returns>
     public void NewLine()
     {
         _env->CallVoidMethod(Object, newLine_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(boolean arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Print(bool arg0)
+    public void Print0(bool arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].Z = (byte)(arg0 ? 1 : 0);
@@ -640,10 +591,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print0_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(char arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Print(char arg0)
+    public void Print1(char arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].C = arg0;
@@ -651,10 +601,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print1_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(int arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Print(int arg0)
+    public void Print2(int arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].I = arg0;
@@ -662,10 +611,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print2_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(long arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Print(long arg0)
+    public void Print3(long arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].J = arg0;
@@ -673,10 +621,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print3_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(float arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Print(float arg0)
+    public void Print4(float arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].F = arg0;
@@ -684,10 +631,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print4_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(double arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Print(double arg0)
+    public void Print5(double arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].D = arg0;
@@ -695,11 +641,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print5_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(char[] arg0);
     /// </summary>
-    /// <param name="arg0">char[]</param>
-    /// <returns>void</returns>
-    public void Print(JCharArray* arg0)
+    public void Print6(JCharArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = (JObject*)arg0;
@@ -707,11 +651,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print6_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void print(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
-    public void Print(string arg0)
+    public void Print7(string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)_env->NewStringUTF(arg0);
@@ -722,11 +664,9 @@ public unsafe class PrintStream : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// public void print(java.lang.Object arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.Object</param>
-    /// <returns>void</returns>
-    public void Print(JObject* arg0)
+    public void Print8(JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = arg0;
@@ -734,18 +674,16 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, print8_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println();
     /// </summary>
-    /// <returns>void</returns>
-    public void Println()
+    public void Println0()
     {
         _env->CallVoidMethod(Object, println0_MethodId);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(boolean arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Println(bool arg0)
+    public void Println1(bool arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].Z = (byte)(arg0 ? 1 : 0);
@@ -753,10 +691,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println1_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(char arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Println(char arg0)
+    public void Println2(char arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].C = arg0;
@@ -764,10 +701,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println2_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(int arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Println(int arg0)
+    public void Println3(int arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].I = arg0;
@@ -775,10 +711,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println3_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(long arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Println(long arg0)
+    public void Println4(long arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].J = arg0;
@@ -786,10 +721,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println4_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(float arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Println(float arg0)
+    public void Println5(float arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].F = arg0;
@@ -797,10 +731,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println5_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(double arg0);
     /// </summary>
-    /// <returns>void</returns>
-    public void Println(double arg0)
+    public void Println6(double arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].D = arg0;
@@ -808,11 +741,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println6_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(char[] arg0);
     /// </summary>
-    /// <param name="arg0">char[]</param>
-    /// <returns>void</returns>
-    public void Println(JCharArray* arg0)
+    public void Println7(JCharArray* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = (JObject*)arg0;
@@ -820,11 +751,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println7_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public void println(java.lang.String arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <returns>void</returns>
-    public void Println(string arg0)
+    public void Println8(string arg0)
     {
         JValue* args = stackalloc JValue[1];
         JObject* stringArg0 = (JObject*)_env->NewStringUTF(arg0);
@@ -835,11 +764,9 @@ public unsafe class PrintStream : JniObject
 
     }
     /// <summary>
-    /// To be documented
+    /// public void println(java.lang.Object arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.Object</param>
-    /// <returns>void</returns>
-    public void Println(JObject* arg0)
+    public void Println9(JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = arg0;
@@ -847,12 +774,9 @@ public unsafe class PrintStream : JniObject
         _env->CallVoidMethodA(Object, println9_MethodId, args);
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream printf(java.lang.String arg0, java.lang.Object[] arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.lang.Object...</param>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Printf(string arg0, JObjectArray* arg1)
+    public JObject* Printf0(string arg0, JObjectArray* arg1)
     {
         JValue* args = stackalloc JValue[2];
         JObject* stringArg0 = (JObject*)_env->NewStringUTF(arg0);
@@ -865,13 +789,9 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream printf(java.util.Locale arg0, java.lang.String arg1, java.lang.Object[] arg2);
     /// </summary>
-    /// <param name="arg0">java.util.Locale</param>
-    /// <param name="arg1">java.lang.String</param>
-    /// <param name="arg2">java.lang.Object...</param>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Printf(JObject* arg0, string arg1, JObjectArray* arg2)
+    public JObject* Printf1(JObject* arg0, string arg1, JObjectArray* arg2)
     {
         JValue* args = stackalloc JValue[3];
         args[0].L = arg0;
@@ -885,12 +805,9 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream format(java.lang.String arg0, java.lang.Object[] arg1);
     /// </summary>
-    /// <param name="arg0">java.lang.String</param>
-    /// <param name="arg1">java.lang.Object...</param>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Format(string arg0, JObjectArray* arg1)
+    public JObject* Format0(string arg0, JObjectArray* arg1)
     {
         JValue* args = stackalloc JValue[2];
         JObject* stringArg0 = (JObject*)_env->NewStringUTF(arg0);
@@ -903,13 +820,9 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream format(java.util.Locale arg0, java.lang.String arg1, java.lang.Object[] arg2);
     /// </summary>
-    /// <param name="arg0">java.util.Locale</param>
-    /// <param name="arg1">java.lang.String</param>
-    /// <param name="arg2">java.lang.Object...</param>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Format(JObject* arg0, string arg1, JObjectArray* arg2)
+    public JObject* Format1(JObject* arg0, string arg1, JObjectArray* arg2)
     {
         JValue* args = stackalloc JValue[3];
         args[0].L = arg0;
@@ -923,11 +836,9 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream append(java.lang.CharSequence arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.CharSequence</param>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Append(JObject* arg0)
+    public JObject* Append0(JObject* arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].L = arg0;
@@ -936,11 +847,9 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream append(java.lang.CharSequence arg0, int arg1, int arg2);
     /// </summary>
-    /// <param name="arg0">java.lang.CharSequence</param>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Append(JObject* arg0, int arg1, int arg2)
+    public JObject* Append1(JObject* arg0, int arg1, int arg2)
     {
         JValue* args = stackalloc JValue[3];
         args[0].L = arg0;
@@ -951,10 +860,9 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.io.PrintStream append(char arg0);
     /// </summary>
-    /// <returns>java.io.PrintStream</returns>
-    public JObject* Append(char arg0)
+    public JObject* Append2(char arg0)
     {
         JValue* args = stackalloc JValue[1];
         args[0].C = arg0;
@@ -963,49 +871,43 @@ public unsafe class PrintStream : JniObject
         return result;
     }
     /// <summary>
-    /// To be documented
+    /// public java.lang.Appendable append(char arg0);
     /// </summary>
-    /// <returns>java.lang.Appendable</returns>
-    //public JObject* Append(char arg0)
-    //{
-    //    JValue* args = stackalloc JValue[1];
-    //    args[0].C = arg0;
+    public JObject* Append3(char arg0)
+    {
+        JValue* args = stackalloc JValue[1];
+        args[0].C = arg0;
 
-    //    var result = _env->CallObjectMethodA(Object, append3_MethodId, args);
-    //    return result;
-    //}
+        var result = _env->CallObjectMethodA(Object, append3_MethodId, args);
+        return result;
+    }
     /// <summary>
-    /// To be documented
+    /// public java.lang.Appendable append(java.lang.CharSequence arg0, int arg1, int arg2);
     /// </summary>
-    /// <param name="arg0">java.lang.CharSequence</param>
-    /// <returns>java.lang.Appendable</returns>
-    //public JObject* Append(JObject* arg0, int arg1, int arg2)
-    //{
-    //    JValue* args = stackalloc JValue[3];
-    //    args[0].L = arg0;
-    //    args[1].I = arg1;
-    //    args[2].I = arg2;
+    public JObject* Append4(JObject* arg0, int arg1, int arg2)
+    {
+        JValue* args = stackalloc JValue[3];
+        args[0].L = arg0;
+        args[1].I = arg1;
+        args[2].I = arg2;
 
-    //    var result = _env->CallObjectMethodA(Object, append4_MethodId, args);
-    //    return result;
-    //}
+        var result = _env->CallObjectMethodA(Object, append4_MethodId, args);
+        return result;
+    }
     /// <summary>
-    /// To be documented
+    /// public java.lang.Appendable append(java.lang.CharSequence arg0);
     /// </summary>
-    /// <param name="arg0">java.lang.CharSequence</param>
-    /// <returns>java.lang.Appendable</returns>
-    //public JObject* Append(JObject* arg0)
-    //{
-    //    JValue* args = stackalloc JValue[1];
-    //    args[0].L = arg0;
+    public JObject* Append5(JObject* arg0)
+    {
+        JValue* args = stackalloc JValue[1];
+        args[0].L = arg0;
 
-    //    var result = _env->CallObjectMethodA(Object, append5_MethodId, args);
-    //    return result;
-    //}
+        var result = _env->CallObjectMethodA(Object, append5_MethodId, args);
+        return result;
+    }
     /// <summary>
-    /// To be documented
+    /// public java.nio.charset.Charset charset();
     /// </summary>
-    /// <returns>java.nio.charset.Charset</returns>
     public JObject* Charset()
     {
         var result = _env->CallObjectMethod(Object, charset_MethodId);
