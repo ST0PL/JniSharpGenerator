@@ -170,7 +170,7 @@ public unsafe class JavaSample : JniObject
 
 #### JAgent.cs
 ```csharp
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using JavaNETInterface.Jni;
 using JavaNETInterface.Jvmti;
@@ -214,7 +214,7 @@ public static unsafe class JAgent
     public static void OnVMInit(JvmtiEnv* jvmtiEnv, JniEnv* jniEnv, JObject* thread)
     {
         java.lang.System.Initialize(jniEnv);
-        java.lang.System.GetOut(jniEnv).Println("[NativeAOT] JVM initialized.");
+        java.lang.System.GetOut(jniEnv).Println8("[NativeAOT] JVM initialized.");
     }
 
     [UnmanagedCallersOnly(EntryPoint = "Java_JniSharpGenerator_Sample_JavaSample_nativeSharpMethod", CallConvs = [typeof(CallConvCdecl)])]
@@ -224,13 +224,13 @@ public static unsafe class JAgent
 
         PrintStream outStream = java.lang.System.GetOut(env);
 
-        outStream.Print("[NativeAOT] Enter an integer: ");
-        
-        Scanner scanner = Scanner.Scanner2_Constructor(env, java.lang.System.GetIn(env));
-        
-        int param = scanner.NextInt();
+        outStream.Print7("[NativeAOT] Enter an integer: ");
 
-        outStream.Println($"[NativeAOT] Result of {JavaSample.GetValue(env)} + {param} is {JavaSample.Add(env, JavaSample.GetValue(env), param)}");
+        Scanner scanner = Scanner.Scanner2_Constructor(env, java.lang.System.GetIn(env));
+
+        int param = scanner.NextInt0();
+
+        outStream.Println8($"[NativeAOT] Result of {JavaSample.GetValue(env)} + {param} is {JavaSample.Add(env, JavaSample.GetValue(env), param)}");
 
         scanner.Close();
     }
